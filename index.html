@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Dutch Journey">
+  <meta name="theme-color" content="#0d0d0d">
+  <link rel="manifest" href="/manifest.json">
+  <title>My Dutch Journey</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0d0d;
+      --surface: rgba(255,255,255,0.04);
+      --surface2: rgba(255,255,255,0.07);
+      --border: rgba(255, 120, 30, 0.18);
+      --border-subtle: rgba(255,255,255,0.06);
+      --accent: #e85d20;
+      --accent2: #ff8c42;
+      --glow: rgba(232, 93, 32, 0.35);
+      --glow-soft: rgba(255, 120, 30, 0.12);
+      --green: #4ade80;
+      --text: #f0ece8;
+      --muted: #7a6e68;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 1fr min(480px, 100%) 1fr;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Ambient glow blobs */
+    body::before {
+      content: '';
+      position: fixed;
+      top: -120px; left: 50%;
+      transform: translateX(-50%);
+      width: 500px; height: 400px;
+      background: radial-gradient(ellipse, rgba(220, 70, 10, 0.22) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      bottom: -100px; right: -80px;
+      width: 350px; height: 350px;
+      background: radial-gradient(ellipse, rgba(255, 100, 20, 0.14) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body > * { grid-column: 2; position: relative; z-index: 1; }
+
+    .app {
+      padding: 24px 16px calc(env(safe-area-inset-bottom) + 24px);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: 4px;
+    }
+
+    .header-left h1 {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    .header-left .subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .streak-badge {
+      background: rgba(232, 93, 32, 0.15);
+      border: 1px solid rgba(232, 93, 32, 0.35);
+      border-radius: 20px;
+      padding: 7px 13px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent2);
+      box-shadow: 0 0 12px rgba(232, 93, 32, 0.2);
+    }
+
+    .streak-badge .flame { font-size: 15px; }
+
+    /* Glass card base */
+    .glass {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.03) inset,
+                  0 4px 24px rgba(0,0,0,0.4);
+    }
+
+    /* Progress bar */
+    .progress-section {
+      padding: 16px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .progress-meta .label { font-size: 12px; color: var(--muted); }
+    .progress-meta .count { font-size: 13px; font-weight: 600; color: var(--accent2); }
+
+    .progress-bar {
+      height: 5px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius: 99px;
+      transition: width 0.6s ease;
+      box-shadow: 0 0 8px var(--glow);
+    }
+
+    /* Today card */
+    .today-card {
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Subtle orange glow behind today card */
+    .today-card::before {
+      content: '';
+      position: absolute;
+      top: -30px; left: 50%;
+      transform: translateX(-50%);
+      width: 80%; height: 80px;
+      background: radial-gradient(ellipse, rgba(232, 93, 32, 0.2) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .today-header {
+      padding: 16px 16px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .today-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent2);
+      margin-bottom: 5px;
+      opacity: 0.8;
+    }
+
+    .today-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .done-badge {
+      background: rgba(74, 222, 128, 0.15);
+      color: var(--green);
+      border: 1px solid rgba(74, 222, 128, 0.3);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .tasks {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .task-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .task-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .task-icon.audio    { background: rgba(232, 93, 32, 0.12); color: var(--accent2); }
+    .task-icon.video    { background: rgba(255, 160, 50, 0.12); color: #ffb347; }
+    .task-icon.words    { background: rgba(74, 222, 128, 0.10); color: #4ade80; }
+    .task-icon.notes    { background: rgba(255,255,255,0.05); color: var(--muted); }
+    .task-icon.rehearsal { background: rgba(251, 191, 36, 0.12); color: #fbbf24; }
+
+    .task-content { flex: 1; }
+
+    .task-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .task-text {
+      font-size: 14px;
+      line-height: 1.4;
+      color: var(--text);
+    }
+
+    /* Done button */
+    .done-btn {
+      margin: 4px 16px 16px;
+      padding: 14px;
+      border-radius: 12px;
+      border: none;
+      font-family: 'Inter', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      width: calc(100% - 32px);
+    }
+
+    .done-btn.undone {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: white;
+      box-shadow: 0 4px 20px var(--glow);
+    }
+
+    .done-btn.undone:active { transform: scale(0.97); box-shadow: 0 2px 10px var(--glow); }
+
+    .done-btn.done-state {
+      background: rgba(74, 222, 128, 0.08);
+      color: var(--green);
+      border: 1px solid rgba(74, 222, 128, 0.25);
+    }
+
+    /* Milestone */
+    .milestone-card {
+      padding: 16px;
+    }
+
+    .milestone-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent2);
+      opacity: 0.8;
+      margin-bottom: 8px;
+    }
+
+    .milestone-text {
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--text);
+    }
+
+    .milestone-date {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    /* Month grid */
+    .month-section {
+      padding: 16px;
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .month-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+    }
+
+    .day-cell {
+      aspect-ratio: 1;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 500;
+      background: rgba(255,255,255,0.04);
+      color: var(--muted);
+      cursor: default;
+    }
+
+    .day-cell.done {
+      background: rgba(232, 93, 32, 0.2);
+      color: var(--accent2);
+      box-shadow: 0 0 8px rgba(232, 93, 32, 0.15);
+    }
+
+    .day-cell.today {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: white;
+      font-weight: 700;
+      box-shadow: 0 0 14px var(--glow);
+    }
+
+    .day-cell.future { opacity: 0.3; }
+    .day-cell.empty { background: transparent; }
+
+    /* Countdown */
+    .countdown-card {
+      padding: 36px 16px;
+      text-align: center;
+    }
+
+    .countdown-card .big-number {
+      font-size: 68px;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1;
+    }
+
+    .countdown-card .label {
+      font-size: 14px;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+
+    .countdown-card .start-date {
+      font-size: 13px;
+      color: var(--accent2);
+      margin-top: 18px;
+      opacity: 0.8;
+    }
+
+    /* No plan day */
+    .no-plan {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+<div class="app" id="app">
+  <!-- rendered by JS -->
+</div>
+
+<script>
+// ─── ICONS ───────────────────────────────────────────────────────────────────
+const ICONS = {
+  audio: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+    <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z"/>
+    <path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+  </svg>`,
+  video: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <polygon points="23 7 16 12 23 17 23 7"/>
+    <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+  </svg>`,
+  words: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="4" y1="9" x2="20" y2="9"/>
+    <line x1="4" y1="15" x2="14" y2="15"/>
+    <path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/>
+  </svg>`,
+  notes: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="10"/>
+    <line x1="12" y1="8" x2="12" y2="12"/>
+    <line x1="12" y1="16" x2="12.01" y2="16"/>
+  </svg>`,
+  rehearsal: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+    <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+    <line x1="12" y1="19" x2="12" y2="23"/>
+    <line x1="8" y1="23" x2="16" y2="23"/>
+  </svg>`,
+};
+
+// ─── PLAN DATA ───────────────────────────────────────────────────────────────
+// Each entry: { date: 'YYYY-MM-DD', audio, video, words, notes }
+// For months 11-12: { date, listening, rehearsal, notes }
+
+const PLAN = [
+  // ── Month 1 — April 2026 ──
+  { date:'2026-04-01', audio:'HP Session 1', video:'Liga Ep.1', words:'6–12', notes:'' },
+  { date:'2026-04-02', audio:'HP Session 1', video:'Liga Ep.1', words:'6–12', notes:'' },
+  { date:'2026-04-03', audio:'HP Session 1', video:'Liga Ep.1', words:'6–12', notes:'' },
+  { date:'2026-04-04', audio:'HP Session 1', video:'Liga Ep.1', words:'6–12', notes:'' },
+  { date:'2026-04-05', audio:'HP Session 2 — new', video:'Liga Ep.1', words:'6–12', notes:'' },
+  { date:'2026-04-06', audio:'HP Session 1', video:'Liga Ep.1', words:'6–12', notes:'' },
+  { date:'2026-04-07', audio:'HP Session 1', video:'Liga Ep.2 — new', words:'6–12', notes:'' },
+  { date:'2026-04-08', audio:'HP Session 1', video:'Liga Ep.2', words:'6–12', notes:'' },
+  { date:'2026-04-09', audio:'HP Session 1', video:'Liga Ep.2', words:'6–12', notes:'' },
+  { date:'2026-04-10', audio:'HP Session 2', video:'Liga Ep.1', words:'6–12', notes:'' },
+  { date:'2026-04-11', audio:'HP Session 2', video:'Liga Ep.2', words:'6–12', notes:'' },
+  { date:'2026-04-12', audio:'HP Session 2', video:'Liga Ep.2', words:'6–12', notes:'' },
+  { date:'2026-04-13', audio:'HP Session 2', video:'Liga Ep.1', words:'6–12', notes:'' },
+  { date:'2026-04-14', audio:'HP Session 1', video:'Liga Ep.2', words:'6–12', notes:'' },
+  { date:'2026-04-15', audio:'HP Session 2', video:'Liga Ep.2', words:'6–12', notes:'' },
+  { date:'2026-04-16', audio:'HP Session 2', video:'Liga Ep.2', words:'6–12', notes:'' },
+  { date:'2026-04-17', audio:'HP Session 2', video:'Liga Ep.2', words:'6–12', notes:'' },
+  { date:'2026-04-18', audio:'HP Session 2', video:'Liga Ep.2', words:'6–12', notes:'' },
+  { date:'2026-04-19', audio:'HP Sessions 1 + 2', video:'—', words:'—', notes:'Rest — longer listen, no video' },
+  { date:'2026-04-20', audio:'—', video:'Liga Ep.1 + Ep.2 + any new Dutch video', words:'—', notes:'How much do you understand now?' },
+  { date:'2026-04-21', audio:'HP Session 1', video:'Liga Ep.1 + Ep.2', words:'6–12', notes:'' },
+  { date:'2026-04-22', audio:'HP Session 2', video:'Liga Ep.1', words:'6–12', notes:'' },
+  { date:'2026-04-23', audio:'HP Session 1', video:'Liga Ep.1', words:'6–12', notes:'' },
+  { date:'2026-04-24', audio:'HP Session 2', video:'Liga Ep.2', words:'6–12', notes:'' },
+  { date:'2026-04-25', audio:'HP Session 1', video:'Liga Ep.2', words:'6–12', notes:'' },
+  { date:'2026-04-26', audio:'HP Session 2', video:'Liga Ep.1', words:'6–12', notes:'' },
+  { date:'2026-04-27', audio:'HP Session 1', video:'Liga Ep.1', words:'6–12', notes:'' },
+  { date:'2026-04-28', audio:'HP Session 2', video:'Liga Ep.2', words:'6–12', notes:'' },
+  { date:'2026-04-29', audio:'HP Session 3 — new', video:'Liga Ep.2', words:'6–12', notes:'Preview for May' },
+  { date:'2026-04-30', audio:'HP Session 4 — new', video:'Liga Ep.2', words:'6–12', notes:'Preview for May' },
+
+  // ── Month 2 — May 2026 ──
+  { date:'2026-05-01', audio:'HP Session 3', video:'Liga Ep.1', words:'6–12', notes:'' },
+  { date:'2026-05-02', audio:'HP Session 3', video:'Liga Ep.2', words:'6–12', notes:'' },
+  { date:'2026-05-03', audio:'HP Session 3', video:'Liga Ep.3 — new', words:'6–12', notes:'' },
+  { date:'2026-05-04', audio:'HP Session 3', video:'Liga Ep.3', words:'6–12', notes:'' },
+  { date:'2026-05-05', audio:'HP Session 4 — new', video:'Liga Ep.3', words:'6–12', notes:'' },
+  { date:'2026-05-06', audio:'HP Session 4', video:'Liga Ep.3', words:'6–12', notes:'' },
+  { date:'2026-05-07', audio:'HP Session 4', video:'Liga Ep.3', words:'6–12', notes:'' },
+  { date:'2026-05-08', audio:'HP Session 4', video:'Liga Ep.3', words:'6–12', notes:'' },
+  { date:'2026-05-09', audio:'HP Sessions 1 + 2', video:'Any new Dutch video', words:'—', notes:'Revisit old audio, check progress' },
+  { date:'2026-05-10', audio:'—', video:'Liga Ep.3 + Liga Ep.4 — new', words:'6–12', notes:'' },
+  { date:'2026-05-11', audio:'HP Session 3', video:'Liga Ep.3', words:'6–12', notes:'' },
+  { date:'2026-05-12', audio:'HP Session 4', video:'Liga Ep.4', words:'6–12', notes:'' },
+  { date:'2026-05-13', audio:'HP Session 4', video:'Liga Ep.3', words:'6–12', notes:'' },
+  { date:'2026-05-14', audio:'HP Session 4', video:'Liga Ep.4', words:'6–12', notes:'' },
+  { date:'2026-05-15', audio:'HP Session 3', video:'Liga Ep.4', words:'6–12', notes:'' },
+  { date:'2026-05-16', audio:'HP Session 3', video:'Liga Ep.3', words:'6–12', notes:'' },
+  { date:'2026-05-17', audio:'HP Session 4', video:'Liga Ep.4', words:'6–12', notes:'' },
+  { date:'2026-05-18', audio:'HP Session 4', video:'Liga Ep.3', words:'6–12', notes:'' },
+  { date:'2026-05-19', audio:'HP Sessions 1 + 2', video:'—', words:'3–6', notes:'Lighter word day' },
+  { date:'2026-05-20', audio:'HP Sessions 3 + 4', video:'—', words:'3–6', notes:'' },
+  { date:'2026-05-21', audio:'HP Sessions 1 + 2', video:'—', words:'3–6', notes:'' },
+  { date:'2026-05-22', audio:'HP Sessions 3 + 4', video:'—', words:'3–6', notes:'' },
+  { date:'2026-05-23', audio:'—', video:'1 old Liga ep + 1 new Dutch video', words:'—', notes:'How much more vs. April?' },
+  { date:'2026-05-24', audio:'Quick preview: HP Sessions 5 + 6', video:'—', words:'3–6', notes:'Just a taste — priming for June' },
+  { date:'2026-05-25', audio:'HP Sessions 1 + 2', video:'—', words:'3–6', notes:'' },
+  { date:'2026-05-26', audio:'HP Sessions 3 + 4', video:'—', words:'3–6', notes:'' },
+  { date:'2026-05-27', audio:'—', video:'1 old Liga ep + 1 new Dutch video', words:'—', notes:'' },
+  { date:'2026-05-28', audio:'Long session: HP Sessions 1, 2, 3 & 4 in order', video:'—', words:'—', notes:'Try to feel the narrative' },
+  { date:'2026-05-29', audio:'HP Sessions 1 + 2', video:'—', words:'3–6', notes:'' },
+  { date:'2026-05-30', audio:'HP Sessions 3 + 4', video:'—', words:'3–6', notes:'' },
+  { date:'2026-05-31', audio:'Free choice — any Dutch audio or video', video:'—', words:'—', notes:'' },
+
+  // ── Month 3 — June 2026 ──
+  { date:'2026-06-01', audio:'HP Session 5 — new', video:'Liga Ep.5 — new', words:'6–12', notes:'' },
+  { date:'2026-06-02', audio:'HP Session 5', video:'Liga Ep.5', words:'6–12', notes:'' },
+  { date:'2026-06-03', audio:'HP Session 6 — new', video:'Liga Ep.6 — new', words:'6–12', notes:'' },
+  { date:'2026-06-04', audio:'HP Session 6', video:'Liga Ep.6', words:'6–12', notes:'' },
+  { date:'2026-06-05', audio:'HP Session 5', video:'Liga Ep.6', words:'6–12', notes:'' },
+  { date:'2026-06-06', audio:'HP Session 6', video:'Liga Ep.5', words:'6–12', notes:'' },
+  { date:'2026-06-07', audio:'HP Sessions 3 + 4', video:'Any new Dutch video', words:'—', notes:'Revisit + something new' },
+  { date:'2026-06-08', audio:'HP Session 5', video:'Liga Ep.6', words:'6–12', notes:'' },
+  { date:'2026-06-09', audio:'HP Session 5', video:'Liga Ep.5', words:'6–12', notes:'' },
+  { date:'2026-06-10', audio:'HP Session 6', video:'Liga Ep.6', words:'6–12', notes:'' },
+  { date:'2026-06-11', audio:'HP Session 6', video:'Liga Ep.5', words:'6–12', notes:'' },
+  { date:'2026-06-12', audio:'HP Sessions 1 + 2', video:'Any new Dutch video', words:'—', notes:'Revisit the very start — notice the difference?' },
+  { date:'2026-06-13', audio:'HP Session 5', video:'Liga Ep.5', words:'6–12', notes:'' },
+  { date:'2026-06-14', audio:'HP Session 6', video:'Liga Ep.6', words:'6–12', notes:'' },
+  { date:'2026-06-15', audio:'HP Session 6', video:'Liga Ep.5', words:'6–12', notes:'' },
+  { date:'2026-06-16', audio:'HP Session 5', video:'Liga Ep.6', words:'6–12', notes:'' },
+  { date:'2026-06-17', audio:'Any combo of HP Sessions 1–6', video:'—', words:'—', notes:'Free listening day' },
+  { date:'2026-06-18', audio:'HP Session 3', video:'Liga Ep.5', words:'6–12', notes:'' },
+  { date:'2026-06-19', audio:'HP Session 4', video:'Liga Ep.5', words:'6–12', notes:'' },
+  { date:'2026-06-20', audio:'HP Session 5', video:'Liga Ep.6', words:'6–12', notes:'' },
+  { date:'2026-06-21', audio:'HP Session 6', video:'Liga Ep.6', words:'6–12', notes:'' },
+  { date:'2026-06-22', audio:'—', video:'Liga Ep.1 + Ep.2 + Ep.3 + Ep.4', words:'—', notes:'Revisit all old podcast eps' },
+  { date:'2026-06-23', audio:'HP Session 5', video:'—', words:'6–12', notes:'Revision day' },
+  { date:'2026-06-24', audio:'HP Session 6', video:'Liga Ep.5', words:'6–12', notes:'' },
+  { date:'2026-06-25', audio:'HP Session 5', video:'Liga Ep.5', words:'6–12', notes:'' },
+  { date:'2026-06-26', audio:'HP Session 6', video:'Liga Ep.6', words:'6–12', notes:'' },
+  { date:'2026-06-27', audio:'HP Session 5', video:'Liga Ep.6', words:'6–12', notes:'' },
+  { date:'2026-06-28', audio:'HP Sessions 1–6 (if you have time)', video:'—', words:'—', notes:'Marathon listen' },
+  { date:'2026-06-29', audio:'—', video:'Liga Ep.1–6 (if you have time)', words:'—', notes:'Marathon podcast' },
+  { date:'2026-06-30', audio:'HP Session 1', video:'Any new Dutch video', words:'—', notes:'New video to gauge progress' },
+
+  // ── Month 4 — July 2026 ──
+  { date:'2026-07-01', audio:'HP Session 7 — new', video:'Liga Ep.7 — new', words:'5–9', notes:'' },
+  { date:'2026-07-02', audio:'HP Session 7', video:'Liga Ep.8 — new', words:'5–9', notes:'' },
+  { date:'2026-07-03', audio:'HP Session 8 — new', video:'Liga Ep.7', words:'5–9', notes:'' },
+  { date:'2026-07-04', audio:'HP Session 8', video:'Liga Ep.8', words:'5–9', notes:'' },
+  { date:'2026-07-05', audio:'HP Session 7', video:'Liga Ep.7', words:'5–9', notes:'' },
+  { date:'2026-07-06', audio:'HP Session 7', video:'Liga Ep.8', words:'5–9', notes:'' },
+  { date:'2026-07-07', audio:'HP Session 8', video:'Liga Ep.7', words:'5–9', notes:'' },
+  { date:'2026-07-08', audio:'HP Session 8', video:'Liga Ep.8', words:'5–9', notes:'' },
+  { date:'2026-07-09', audio:'HP Session 8', video:'Liga Ep.1', words:'5–9', notes:'Revisit old podcast' },
+  { date:'2026-07-10', audio:'HP Session 7', video:'Liga Ep.2', words:'5–9', notes:'' },
+  { date:'2026-07-11', audio:'HP Sessions 5 + 6 + 7 + 8', video:'—', words:'—', notes:'Long session' },
+  { date:'2026-07-12', audio:'HP Session 7', video:'Liga Ep.8', words:'5–9', notes:'' },
+  { date:'2026-07-13', audio:'HP Session 8', video:'Liga Ep.7', words:'5–9', notes:'' },
+  { date:'2026-07-14', audio:'HP Session 8', video:'Liga Ep.8', words:'5–9', notes:'' },
+  { date:'2026-07-15', audio:'HP Session 7', video:'Liga Ep.7', words:'5–9', notes:'' },
+  { date:'2026-07-16', audio:'HP Session 7', video:'Liga Ep.8', words:'5–9', notes:'' },
+  { date:'2026-07-17', audio:'HP Session 8', video:'Liga Ep.7', words:'5–9', notes:'' },
+  { date:'2026-07-18', audio:'HP Session 8', video:'Liga Ep.8', words:'5–9', notes:'' },
+  { date:'2026-07-19', audio:'HP Session 8', video:'Any new Dutch video', words:'—', notes:'' },
+  { date:'2026-07-20', audio:'HP Session 7', video:'Any new Dutch video', words:'—', notes:'' },
+  { date:'2026-07-21', audio:'HP Sessions 4 + 5 + 6 + 7', video:'—', words:'—', notes:'Long session' },
+  { date:'2026-07-22', audio:'HP Session 7', video:'Liga Ep.8', words:'5–9', notes:'' },
+  { date:'2026-07-23', audio:'HP Session 8', video:'Liga Ep.7', words:'5–9', notes:'' },
+  { date:'2026-07-24', audio:'HP Session 8', video:'Liga Ep.8', words:'5–9', notes:'' },
+  { date:'2026-07-25', audio:'HP Sessions 1–8', video:'—', words:'—', notes:'Full marathon — all sessions in order' },
+  { date:'2026-07-26', audio:'HP Session 7', video:'Liga Ep.7', words:'5–9', notes:'' },
+  { date:'2026-07-27', audio:'HP Session 8', video:'Liga Ep.8', words:'5–9', notes:'' },
+  { date:'2026-07-28', audio:'HP Session 8', video:'Liga Ep.7', words:'5–9', notes:'' },
+  { date:'2026-07-29', audio:'HP Session 7', video:'Liga Ep.7', words:'5–9', notes:'' },
+  { date:'2026-07-30', audio:'HP Session 7', video:'Liga Ep.8', words:'5–9', notes:'' },
+  { date:'2026-07-31', audio:'Free choice — any Dutch content', video:'—', words:'—', notes:'' },
+
+  // ── Month 5 — August 2026 ──
+  { date:'2026-08-01', audio:'HP Session 9 — new', video:'Liga Ep.9 — new', words:'4–8', notes:'' },
+  { date:'2026-08-02', audio:'HP Session 9', video:'Liga Ep.10 — new', words:'4–8', notes:'' },
+  { date:'2026-08-03', audio:'HP Session 10 — new', video:'Liga Ep.10', words:'4–8', notes:'' },
+  { date:'2026-08-04', audio:'HP Session 10', video:'Liga Ep.9', words:'4–8', notes:'' },
+  { date:'2026-08-05', audio:'HP Sessions 9 + 10', video:'—', words:'si temps', notes:'' },
+  { date:'2026-08-06', audio:'—', video:'Liga Ep.6 + Ep.9 + Ep.10', words:'si temps', notes:'' },
+  { date:'2026-08-07', audio:'HP Session 9', video:'Liga Ep.9', words:'4–8', notes:'' },
+  { date:'2026-08-08', audio:'HP Session 9', video:'Liga Ep.10', words:'4–8', notes:'' },
+  { date:'2026-08-09', audio:'HP Session 10', video:'Liga Ep.10', words:'4–8', notes:'' },
+  { date:'2026-08-10', audio:'HP Session 10', video:'Liga Ep.9', words:'4–8', notes:'' },
+  { date:'2026-08-11', audio:'HP Sessions 7 + 8', video:'—', words:'si temps', notes:'' },
+  { date:'2026-08-12', audio:'—', video:'Liga Ep.4 + Ep.5 + Ep.10', words:'si temps', notes:'' },
+  { date:'2026-08-13', audio:'HP Session 10', video:'Liga Ep.10', words:'4–8', notes:'' },
+  { date:'2026-08-14', audio:'HP Session 9', video:'Liga Ep.10', words:'4–8', notes:'' },
+  { date:'2026-08-15', audio:'HP Session 10', video:'Liga Ep.9', words:'4–8', notes:'' },
+  { date:'2026-08-16', audio:'HP Session 9', video:'Liga Ep.9', words:'4–8', notes:'' },
+  { date:'2026-08-17', audio:'Any new Dutch video', video:'—', words:'—', notes:'' },
+  { date:'2026-08-18', audio:'Any new Dutch audio', video:'—', words:'—', notes:'' },
+  { date:'2026-08-19', audio:'HP Session 10', video:'Liga Ep.10', words:'4–8', notes:'' },
+  { date:'2026-08-20', audio:'HP Session 9', video:'Liga Ep.10', words:'4–8', notes:'' },
+  { date:'2026-08-21', audio:'HP Session 10', video:'Liga Ep.9', words:'4–8', notes:'' },
+  { date:'2026-08-22', audio:'HP Session 9', video:'Liga Ep.9', words:'4–8', notes:'' },
+  { date:'2026-08-23', audio:'HP Sessions 1–4 (si temps)', video:'—', words:'—', notes:'' },
+  { date:'2026-08-24', audio:'HP Sessions 5–8 (si temps)', video:'—', words:'—', notes:'' },
+  { date:'2026-08-25', audio:'HP Session 9', video:'Liga Ep.5', words:'4–8', notes:'' },
+  { date:'2026-08-26', audio:'HP Session 10', video:'Liga Ep.6', words:'4–8', notes:'' },
+  { date:'2026-08-27', audio:'HP Session 9', video:'Liga Ep.3', words:'4–8', notes:'' },
+  { date:'2026-08-28', audio:'HP Session 10', video:'Liga Ep.4', words:'4–8', notes:'' },
+  { date:'2026-08-29', audio:'—', video:'Liga Ep.9 + Ep.10 + new Dutch video', words:'—', notes:'' },
+  { date:'2026-08-30', audio:'—', video:'Liga Ep.9 + Ep.10 + new Dutch video', words:'—', notes:'' },
+  { date:'2026-08-31', audio:'Any combo of Liga Ep.1–10', video:'—', words:'—', notes:'' },
+
+  // ── Month 6 — September 2026 ──
+  { date:'2026-09-01', audio:'HP Session 11 — new', video:'Liga Ep.11 — new', words:'4–8', notes:'' },
+  { date:'2026-09-02', audio:'HP Session 11', video:'Liga Ep.12 — new', words:'4–8', notes:'' },
+  { date:'2026-09-03', audio:'HP Session 12 — new', video:'Liga Ep.11', words:'4–8', notes:'' },
+  { date:'2026-09-04', audio:'HP Session 12', video:'Liga Ep.12', words:'4–8', notes:'' },
+  { date:'2026-09-05', audio:'HP Sessions 11 + 12', video:'—', words:'si temps', notes:'' },
+  { date:'2026-09-06', audio:'HP Session 11', video:'Liga Ep.11', words:'4–8', notes:'' },
+  { date:'2026-09-07', audio:'HP Session 12', video:'Liga Ep.11', words:'4–8', notes:'' },
+  { date:'2026-09-08', audio:'HP Session 11', video:'Liga Ep.12', words:'4–8', notes:'' },
+  { date:'2026-09-09', audio:'HP Session 12', video:'Liga Ep.12', words:'4–8', notes:'' },
+  { date:'2026-09-10', audio:'HP Sessions 11 + 12', video:'—', words:'si temps', notes:'' },
+  { date:'2026-09-11', audio:'HP Session 11', video:'Liga Ep.9', words:'4–8', notes:'' },
+  { date:'2026-09-12', audio:'HP Session 12', video:'Liga Ep.10', words:'4–8', notes:'' },
+  { date:'2026-09-13', audio:'HP Sessions 9 + 10 + 11 + 12', video:'—', words:'—', notes:'Long session' },
+  { date:'2026-09-14', audio:'Any combo of Liga Ep.1–12', video:'—', words:'—', notes:'' },
+  { date:'2026-09-15', audio:'HP Session 11', video:'Liga Ep.11', words:'4–8', notes:'' },
+  { date:'2026-09-16', audio:'HP Session 12', video:'Liga Ep.11', words:'4–8', notes:'' },
+  { date:'2026-09-17', audio:'HP Session 11', video:'Liga Ep.12', words:'4–8', notes:'' },
+  { date:'2026-09-18', audio:'HP Session 12', video:'Liga Ep.12', words:'4–8', notes:'' },
+  { date:'2026-09-19', audio:'HP Sessions 11 + 12', video:'—', words:'si temps', notes:'' },
+  { date:'2026-09-20', audio:'HP Session 11', video:'Liga Ep.11', words:'4–8', notes:'' },
+  { date:'2026-09-21', audio:'HP Session 12', video:'Liga Ep.11', words:'4–8', notes:'' },
+  { date:'2026-09-22', audio:'HP Session 11', video:'Liga Ep.12', words:'4–8', notes:'' },
+  { date:'2026-09-23', audio:'HP Session 12', video:'Liga Ep.12', words:'4–8', notes:'' },
+  { date:'2026-09-24', audio:'HP Sessions 11 + 12', video:'—', words:'si temps', notes:'' },
+  { date:'2026-09-25', audio:'HP Session 11', video:'Liga Ep.9', words:'4–8', notes:'' },
+  { date:'2026-09-26', audio:'HP Session 12', video:'Liga Ep.10', words:'4–8', notes:'' },
+  { date:'2026-09-27', audio:'HP Sessions 7–12', video:'—', words:'—', notes:'Long session' },
+  { date:'2026-09-28', audio:'Any combo of Liga Ep.1–12', video:'—', words:'—', notes:'' },
+  { date:'2026-09-29', audio:'—', video:'Liga Ep.3 + Ep.4 + Ep.5 + Ep.6', words:'—', notes:'' },
+  { date:'2026-09-30', audio:'—', video:'Liga Ep.11 + Ep.12', words:'si temps', notes:'' },
+
+  // ── Month 7 — October 2026 ──
+  { date:'2026-10-01', audio:'HP Session 13 — new', video:'Liga Ep.13 — new', words:'4–8', notes:'' },
+  { date:'2026-10-02', audio:'HP Session 13', video:'Liga Ep.14 — new', words:'4–8', notes:'' },
+  { date:'2026-10-03', audio:'HP Session 14 — new', video:'Liga Ep.13', words:'4–8', notes:'' },
+  { date:'2026-10-04', audio:'HP Session 14', video:'Liga Ep.14', words:'4–8', notes:'' },
+  { date:'2026-10-05', audio:'HP Sessions 11 + 12 + 13 + 14', video:'—', words:'—', notes:'Long session' },
+  { date:'2026-10-06', audio:'HP Session 13', video:'Liga Ep.13', words:'4–8', notes:'' },
+  { date:'2026-10-07', audio:'HP Session 13', video:'Liga Ep.14', words:'4–8', notes:'' },
+  { date:'2026-10-08', audio:'HP Session 14', video:'Liga Ep.13', words:'4–8', notes:'' },
+  { date:'2026-10-09', audio:'HP Session 14', video:'Liga Ep.13', words:'4–8', notes:'' },
+  { date:'2026-10-10', audio:'—', video:'Liga Ep.13 + Ep.14 + any new Dutch video', words:'—', notes:'' },
+  { date:'2026-10-11', audio:'HP Sessions 13 + 14 + (15 preview) + (16 preview)', video:'—', words:'—', notes:'Long session' },
+  { date:'2026-10-12', audio:'—', video:'Liga Ep.11 + Ep.12 + Ep.13 + Ep.14', words:'—', notes:'' },
+  { date:'2026-10-13', audio:'HP Session 13', video:'Liga Ep.13', words:'4–8', notes:'' },
+  { date:'2026-10-14', audio:'HP Session 13', video:'Liga Ep.14', words:'4–8', notes:'' },
+  { date:'2026-10-15', audio:'HP Session 14', video:'Liga Ep.13', words:'4–8', notes:'' },
+  { date:'2026-10-16', audio:'HP Session 14', video:'Liga Ep.13', words:'4–8', notes:'' },
+  { date:'2026-10-17', audio:'HP Sessions 13 + 14', video:'—', words:'si temps', notes:'' },
+  { date:'2026-10-18', audio:'—', video:'Liga Ep.13 + Ep.14 + new Dutch video', words:'—', notes:'' },
+  { date:'2026-10-19', audio:'HP Sessions 12 + 13 + 14', video:'—', words:'—', notes:'' },
+  { date:'2026-10-20', audio:'20 mins Skuba (read + listen to HP)', video:'Any Dutch video', words:'—', notes:'First Skuba session' },
+  { date:'2026-10-21', audio:'HP Session 13', video:'Liga Ep.13', words:'4–8', notes:'' },
+  { date:'2026-10-22', audio:'HP Session 14', video:'Liga Ep.13', words:'4–8', notes:'' },
+  { date:'2026-10-23', audio:'HP Session 14', video:'Liga Ep.14', words:'4–8', notes:'' },
+  { date:'2026-10-24', audio:'HP Session 13', video:'Liga Ep.14', words:'4–8', notes:'' },
+  { date:'2026-10-25', audio:'40 mins Skuba', video:'Any Dutch video', words:'—', notes:'' },
+  { date:'2026-10-26', audio:'40 mins Skuba', video:'Any Dutch video', words:'—', notes:'' },
+  { date:'2026-10-27', audio:'HP Sessions 13 + 14 + 15 + 16', video:'—', words:'—', notes:'' },
+  { date:'2026-10-28', audio:'—', video:'Liga Ep.13 + Ep.14 + new Dutch video', words:'—', notes:'' },
+  { date:'2026-10-29', audio:'HP Sessions 11–14 (Skuba if possible)', video:'—', words:'—', notes:'' },
+  { date:'2026-10-30', audio:'HP Sessions 13–16 (Skuba if possible)', video:'—', words:'—', notes:'' },
+  { date:'2026-10-31', audio:'Any new Dutch video', video:'—', words:'—', notes:'' },
+
+  // ── Month 8 — November 2026 ──
+  { date:'2026-11-01', audio:'HP Session 15 — new (Skuba si possible)', video:'Liga Ep.15 — new', words:'3–8', notes:'' },
+  { date:'2026-11-02', audio:'HP Session 15 (Skuba si possible)', video:'Liga Ep.16 — new', words:'3–8', notes:'' },
+  { date:'2026-11-03', audio:'HP Session 16 — new (Skuba si possible)', video:'Liga Ep.15', words:'3–8', notes:'' },
+  { date:'2026-11-04', audio:'HP Session 16 (Skuba si possible)', video:'Liga Ep.16', words:'3–8', notes:'' },
+  { date:'2026-11-05', audio:'HP Session 13 (Skuba si possible)', video:'Liga Ep.15', words:'3–8', notes:'' },
+  { date:'2026-11-06', audio:'HP Session 14 (Skuba si possible)', video:'Liga Ep.15', words:'3–8', notes:'' },
+  { date:'2026-11-07', audio:'HP Session 15 (Skuba si possible)', video:'Liga Ep.16', words:'3–8', notes:'' },
+  { date:'2026-11-08', audio:'HP Sessions 13–16 (long session, Skuba si possible)', video:'—', words:'—', notes:'' },
+  { date:'2026-11-09', audio:'HP Session 16 (Skuba si possible)', video:'Liga Ep.16', words:'3–8', notes:'' },
+  { date:'2026-11-10', audio:'HP Session 15 (Skuba si possible)', video:'Liga Ep.16', words:'3–8', notes:'' },
+  { date:'2026-11-11', audio:'HP Session 16 (Skuba si possible)', video:'Liga Ep.15', words:'3–8', notes:'' },
+  { date:'2026-11-12', audio:'HP Session 16 (Skuba si possible)', video:'Liga Ep.16', words:'3–8', notes:'' },
+  { date:'2026-11-13', audio:'HP Session 15 (Skuba si possible)', video:'Liga Ep.15', words:'3–8', notes:'' },
+  { date:'2026-11-14', audio:'Any new Dutch video', video:'—', words:'—', notes:'' },
+  { date:'2026-11-15', audio:'HP Sessions 11–16 (long session, Skuba si possible)', video:'—', words:'—', notes:'' },
+  { date:'2026-11-16', audio:'HP Session 15 (Skuba si possible)', video:'Liga Ep.15', words:'3–8', notes:'' },
+  { date:'2026-11-17', audio:'HP Session 15 (Skuba si possible)', video:'Liga Ep.16', words:'3–8', notes:'' },
+  { date:'2026-11-18', audio:'HP Session 16 (Skuba si possible)', video:'Liga Ep.15', words:'3–8', notes:'' },
+  { date:'2026-11-19', audio:'HP Session 16 (Skuba si possible)', video:'Liga Ep.16', words:'3–8', notes:'' },
+  { date:'2026-11-20', audio:'HP Session 13 (Skuba si possible)', video:'Liga Ep.15', words:'3–8', notes:'' },
+  { date:'2026-11-21', audio:'HP Session 14 (Skuba si possible)', video:'Liga Ep.15', words:'3–8', notes:'' },
+  { date:'2026-11-22', audio:'HP Session 15 (Skuba si possible)', video:'Liga Ep.16', words:'3–8', notes:'' },
+  { date:'2026-11-23', audio:'HP Sessions 13–16 (long session, Skuba si possible)', video:'—', words:'—', notes:'' },
+  { date:'2026-11-24', audio:'HP Session 16 (Skuba si possible)', video:'Liga Ep.16', words:'3–8', notes:'' },
+  { date:'2026-11-25', audio:'HP Session 15 (Skuba si possible)', video:'Liga Ep.16', words:'3–8', notes:'' },
+  { date:'2026-11-26', audio:'HP Session 16 (Skuba si possible)', video:'Liga Ep.15', words:'3–8', notes:'' },
+  { date:'2026-11-27', audio:'HP Session 16 (Skuba si possible)', video:'Liga Ep.16', words:'3–8', notes:'' },
+  { date:'2026-11-28', audio:'HP Session 15 (Skuba si possible)', video:'Liga Ep.15', words:'3–8', notes:'' },
+  { date:'2026-11-29', audio:'Extra long: HP Sessions 1–16 to time (Skuba si possible)', video:'—', words:'—', notes:'Big one — two day session if you can' },
+  { date:'2026-11-30', audio:'Any new Dutch video', video:'—', words:'—', notes:'' },
+
+  // ── Month 9 — December 2026 ──
+  { date:'2026-12-01', audio:'HP Session 17 — new (Skuba si possible)', video:'Liga Ep.17 — new', words:'3–8', notes:'' },
+  { date:'2026-12-02', audio:'HP Session 17 (Skuba si possible)', video:'Liga Ep.18 — new', words:'3–8', notes:'' },
+  { date:'2026-12-03', audio:'HP Session 18 — new (Skuba si possible)', video:'Liga Ep.17', words:'3–8', notes:'' },
+  { date:'2026-12-04', audio:'HP Session 18 (Skuba si possible)', video:'Liga Ep.18', words:'3–8', notes:'' },
+  { date:'2026-12-05', audio:'HP Sessions 17 + 18 + 19 + 20 (long session, Skuba)', video:'—', words:'—', notes:'' },
+  { date:'2026-12-06', audio:'Any Dutch video', video:'—', words:'—', notes:'' },
+  { date:'2026-12-07', audio:'HP Session 17 (Skuba si possible)', video:'Liga Ep.17', words:'3–8', notes:'' },
+  { date:'2026-12-08', audio:'HP Session 17 (Skuba si possible)', video:'Liga Ep.18', words:'3–8', notes:'' },
+  { date:'2026-12-09', audio:'HP Session 18 (Skuba si possible)', video:'Liga Ep.17', words:'3–8', notes:'' },
+  { date:'2026-12-10', audio:'HP Session 18 (Skuba si possible)', video:'Liga Ep.18', words:'3–8', notes:'' },
+  { date:'2026-12-11', audio:'Any Dutch video', video:'—', words:'—', notes:'' },
+  { date:'2026-12-12', audio:'HP Sessions 17 + 18 + 19 + 20 (long session, Skuba)', video:'—', words:'—', notes:'' },
+  { date:'2026-12-13', audio:'Skuba reading — any HP content', video:'—', words:'—', notes:'' },
+  { date:'2026-12-14', audio:'HP Session 17 (Skuba si possible)', video:'Liga Ep.18', words:'3–8', notes:'' },
+  { date:'2026-12-15', audio:'HP Session 18 (Skuba si possible)', video:'Liga Ep.17', words:'3–8', notes:'' },
+  { date:'2026-12-16', audio:'HP Session 18 (Skuba si possible)', video:'Liga Ep.18', words:'3–8', notes:'' },
+  { date:'2026-12-17', audio:'HP Session 17 (Skuba si possible)', video:'Liga Ep.17', words:'3–8', notes:'' },
+  { date:'2026-12-18', audio:'Any Dutch video', video:'—', words:'—', notes:'' },
+  { date:'2026-12-19', audio:'HP Sessions 19 + 20 + 21 + 22 (long session, Skuba)', video:'—', words:'—', notes:'' },
+  { date:'2026-12-20', audio:'Skuba reading — any HP content', video:'—', words:'—', notes:'' },
+  { date:'2026-12-21', audio:'HP Session 17 (Skuba si possible)', video:'Liga Ep.18', words:'3–8', notes:'' },
+  { date:'2026-12-22', audio:'HP Session 18 (Skuba si possible)', video:'Liga Ep.17', words:'3–8', notes:'' },
+  { date:'2026-12-23', audio:'HP Session 18 (Skuba si possible)', video:'Liga Ep.18', words:'3–8', notes:'' },
+  { date:'2026-12-24', audio:'HP Session 17 (Skuba si possible)', video:'Liga Ep.17', words:'3–8', notes:'' },
+  { date:'2026-12-25', audio:'HP Sessions 19 + 20 (long session, Skuba)', video:'—', words:'—', notes:'' },
+  { date:'2026-12-26', audio:'HP Sessions 21 + 22 (long session, Skuba)', video:'—', words:'—', notes:'' },
+  { date:'2026-12-27', audio:'Free listening — any Dutch audio', video:'—', words:'—', notes:'' },
+  { date:'2026-12-28', audio:'HP Session 17 (Skuba si possible)', video:'Liga Ep.18', words:'3–8', notes:'' },
+  { date:'2026-12-29', audio:'HP Session 18 (Skuba si possible)', video:'Liga Ep.17', words:'3–8', notes:'' },
+  { date:'2026-12-30', audio:'Free choice — any Dutch video', video:'—', words:'—', notes:'' },
+  { date:'2026-12-31', audio:'Free choice — any Dutch content', video:'—', words:'—', notes:'End of Month 9' },
+
+  // ── Month 10 — January 2027 ──
+  { date:'2027-01-01', audio:'HP Session 19 — new (Skuba si possible)', video:'Liga Ep.19 — new', words:'3–6', notes:'' },
+  { date:'2027-01-02', audio:'HP Session 19 (Skuba si possible)', video:'Liga Ep.19', words:'3–6', notes:'' },
+  { date:'2027-01-03', audio:'HP Session 19 (Skuba si possible)', video:'Liga Ep.19', words:'3–6', notes:'' },
+  { date:'2027-01-04', audio:'HP Session 19 (Skuba si possible)', video:'Liga Ep.19', words:'3–6', notes:'' },
+  { date:'2027-01-05', audio:'HP Session 20 — new (Skuba si possible)', video:'Liga Ep.19', words:'3–6', notes:'' },
+  { date:'2027-01-06', audio:'HP Session 19 (Skuba si possible)', video:'Liga Ep.19', words:'3–6', notes:'' },
+  { date:'2027-01-07', audio:'HP Session 19 (Skuba si possible)', video:'Liga Ep.20 — new', words:'3–6', notes:'' },
+  { date:'2027-01-08', audio:'HP Session 19 (Skuba si possible)', video:'Liga Ep.20', words:'3–6', notes:'' },
+  { date:'2027-01-09', audio:'HP Session 19 (Skuba si possible)', video:'Liga Ep.20', words:'3–6', notes:'' },
+  { date:'2027-01-10', audio:'HP Session 20 (Skuba si possible)', video:'Liga Ep.19', words:'3–6', notes:'' },
+  { date:'2027-01-11', audio:'HP Session 20 (Skuba si possible)', video:'Liga Ep.20', words:'3–6', notes:'' },
+  { date:'2027-01-12', audio:'HP Session 20 (Skuba si possible)', video:'Liga Ep.20', words:'3–6', notes:'' },
+  { date:'2027-01-13', audio:'HP Session 20 (Skuba si possible)', video:'Liga Ep.19', words:'3–6', notes:'' },
+  { date:'2027-01-14', audio:'HP Session 19 (Skuba si possible)', video:'Liga Ep.20', words:'3–6', notes:'' },
+  { date:'2027-01-15', audio:'HP Session 20 (Skuba si possible)', video:'Liga Ep.20', words:'3–6', notes:'' },
+  { date:'2027-01-16', audio:'HP Session 20 (Skuba si possible)', video:'Liga Ep.20', words:'3–6', notes:'' },
+  { date:'2027-01-17', audio:'HP Session 20 (Skuba si possible)', video:'Liga Ep.20', words:'3–6', notes:'' },
+  { date:'2027-01-18', audio:'HP Session 20 (Skuba si possible)', video:'Liga Ep.20', words:'3–6', notes:'' },
+  { date:'2027-01-19', audio:'New Dutch audiobook — 1 hour', video:'—', words:'—', notes:'Find something new' },
+  { date:'2027-01-20', audio:'—', video:'New Dutch videos', words:'—', notes:'Find something new' },
+  { date:'2027-01-21', audio:'HP Session 19 (Skuba si possible)', video:'Liga Ep.20', words:'3–6', notes:'' },
+  { date:'2027-01-22', audio:'HP Session 20 (Skuba si possible)', video:'Liga Ep.19', words:'3–6', notes:'' },
+  { date:'2027-01-23', audio:'—', video:'Any Dutch content', words:'3–6', notes:'' },
+  { date:'2027-01-24', audio:'—', video:'Any Dutch content', words:'3–6', notes:'' },
+  { date:'2027-01-25', audio:'—', video:'Any Dutch content', words:'3–6', notes:'' },
+  { date:'2027-01-26', audio:'HP Session 21 — new (Skuba si possible)', video:'Any Dutch video', words:'3–6', notes:'' },
+  { date:'2027-01-27', audio:'HP Session 22 — new (Skuba si possible)', video:'Any Dutch video', words:'3–6', notes:'' },
+  { date:'2027-01-28', audio:'HP Session 21 (Skuba si possible)', video:'Any Dutch video', words:'3–6', notes:'' },
+  { date:'2027-01-29', audio:'HP Session 22 (Skuba si possible)', video:'Any Dutch video', words:'3–6', notes:'' },
+  { date:'2027-01-30', audio:'Free revision — find content that interests you', video:'—', words:'—', notes:'Final input-only days' },
+  { date:'2027-01-31', audio:'Free revision — find content that interests you', video:'—', words:'—', notes:'Speaking starts next month' },
+
+  // ── Month 11 — February 2027 (speaking begins) ──
+  { date:'2027-02-01', listening:'HP audiobook', rehearsal:'Rehearse sentences from HP', notes:'' },
+  { date:'2027-02-02', listening:'Dutch visual media', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-02-03', listening:'HP audiobook', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-02-04', listening:'Dutch visual media', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-02-05', listening:'Skuba (read + listen)', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-02-06', listening:'HP audiobook', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-02-07', listening:'Long Skuba session + passive listening all day', rehearsal:'—', notes:'Big Saturday session' },
+  { date:'2027-02-08', listening:'HP audiobook', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-02-09', listening:'Dutch visual media', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-02-10', listening:'Skuba (read + listen)', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-02-11', listening:'HP audiobook', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-02-12', listening:'Dutch visual media', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-02-13', listening:'HP audiobook', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-02-14', listening:'Long Skuba session + passive listening all day', rehearsal:'—', notes:'' },
+  { date:'2027-02-15', listening:'Skuba (read + listen)', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-02-16', listening:'HP audiobook', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-02-17', listening:'Dutch visual media', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-02-18', listening:'HP audiobook', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-02-19', listening:'Dutch visual media', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-02-20', listening:'Skuba (read + listen)', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-02-21', listening:'Long Skuba session + passive listening all day', rehearsal:'—', notes:'' },
+  { date:'2027-02-22', listening:'Dutch visual media', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-02-23', listening:'HP audiobook', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-02-24', listening:'Dutch visual media', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-02-25', listening:'Skuba (read + listen)', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-02-26', listening:'HP audiobook', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-02-27', listening:'Dutch visual media', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-02-28', listening:'Long Skuba session + passive listening all day', rehearsal:'—', notes:'Last day of Month 11' },
+
+  // ── Month 12 — March 2027 ──
+  { date:'2027-03-01', listening:'HP audiobook', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-03-02', listening:'Dutch visual media', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-03-03', listening:'HP audiobook', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-03-04', listening:'Dutch visual media', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-03-05', listening:'Skuba (read + listen)', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-03-06', listening:'HP audiobook', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-03-07', listening:'Dutch visual media', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-03-08', listening:'HP audiobook', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-03-09', listening:'Dutch visual media', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-03-10', listening:'Skuba (read + listen)', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-03-11', listening:'HP audiobook', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-03-12', listening:'Dutch visual media', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-03-13', listening:'HP audiobook', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-03-14', listening:'Dutch visual media', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-03-15', listening:'Skuba (read + listen)', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-03-16', listening:'HP audiobook', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-03-17', listening:'Dutch visual media', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-03-18', listening:'HP audiobook', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-03-19', listening:'Dutch visual media', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-03-20', listening:'Skuba (read + listen)', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-03-21', listening:'HP audiobook', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-03-22', listening:'Dutch visual media', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-03-23', listening:'HP audiobook', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-03-24', listening:'Dutch visual media', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-03-25', listening:'Skuba (read + listen)', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-03-26', listening:'HP audiobook', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-03-27', listening:'Dutch visual media', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-03-28', listening:'HP audiobook', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-03-29', listening:'Dutch visual media', rehearsal:'Rehearse sentences', notes:'' },
+  { date:'2027-03-30', listening:'Skuba (read + listen)', rehearsal:'Rehearse sentences', notes:'' },
+];
+
+const MILESTONES = [
+  { date: '2026-04-30', text: '180–400 mots absorbés, les sons commencent à devenir familiers' },
+  { date: '2026-05-31', text: '350–800 mots, tu commences à saisir certains mots' },
+  { date: '2026-06-30', text: '500+ mots, tu peux repérer des choses dans les phrases' },
+  { date: '2027-01-31', text: '1500–3800 mots, 200–600h au total' },
+  { date: '2027-02-01', text: 'Tu commences à parler !' },
+  { date: '2027-03-30', text: 'Tu parles néerlandais.' },
+];
+
+const PLAN_START = '2026-04-01';
+const PLAN_END   = '2027-03-30';
+const TOTAL_DAYS = PLAN.length;
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+const STATE_KEY = 'dutch-journey-done';
+
+function loadDone() {
+  try { return new Set(JSON.parse(localStorage.getItem(STATE_KEY) || '[]')); }
+  catch { return new Set(); }
+}
+
+function saveDone(set) {
+  localStorage.setItem(STATE_KEY, JSON.stringify([...set]));
+}
+
+let doneDays = loadDone();
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function today() {
+  const d = new Date();
+  return d.toISOString().slice(0, 10);
+}
+
+function toDate(str) {
+  const [y, m, d] = str.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function formatDate(str) {
+  const d = toDate(str);
+  return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+function daysUntil(str) {
+  const diff = toDate(str) - toDate(today());
+  return Math.ceil(diff / 86400000);
+}
+
+function getStreak() {
+  let streak = 0;
+  let d = toDate(today());
+  while (true) {
+    const key = d.toISOString().slice(0, 10);
+    if (doneDays.has(key)) { streak++; d = new Date(d - 86400000); }
+    else break;
+  }
+  return streak;
+}
+
+function getNextMilestone() {
+  const t = today();
+  return MILESTONES.find(m => m.date >= t) || null;
+}
+
+function getDoneCount() {
+  return PLAN.filter(p => doneDays.has(p.date)).length;
+}
+
+function getPlanDay(dateStr) {
+  return PLAN.find(p => p.date === dateStr) || null;
+}
+
+function isSpeakingPhase(day) {
+  return day && (day.listening !== undefined);
+}
+
+function getMonthDays(dateStr) {
+  const [y, m] = dateStr.split('-').map(Number);
+  return PLAN.filter(p => {
+    const [py, pm] = p.date.split('-').map(Number);
+    return py === y && pm === m;
+  });
+}
+
+function getMonthName(dateStr) {
+  return toDate(dateStr).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+}
+
+function getDayOfWeek(dateStr) {
+  return toDate(dateStr).getDay(); // 0=Sun
+}
+
+// ─── RENDER ──────────────────────────────────────────────────────────────────
+function render() {
+  const app = document.getElementById('app');
+  const t = today();
+  const streak = getStreak();
+  const doneCount = getDoneCount();
+  const pct = Math.round((doneCount / TOTAL_DAYS) * 100);
+  const day = getPlanDay(t);
+  const speaking = isSpeakingPhase(day);
+
+  let html = '';
+
+  // Header
+  html += `
+    <div class="header">
+      <div class="header-left">
+        <h1>My Dutch Journey</h1>
+        <div class="subtitle">${formatDate(t)}</div>
+      </div>
+      <div class="streak-badge">
+        <span>${streak} jour${streak !== 1 ? 's' : ''}</span>
+      </div>
+    </div>
+  `;
+
+  // Progress
+  html += `
+    <div class="progress-section glass">
+      <div class="progress-meta">
+        <span class="label">Progression</span>
+        <span class="count">${doneCount} / ${TOTAL_DAYS} jours · ${pct}%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" style="width: ${pct}%"></div>
+      </div>
+    </div>
+  `;
+
+  // Before plan starts
+  if (t < PLAN_START) {
+    const days = daysUntil(PLAN_START);
+    html += `
+      <div class="countdown-card glass">
+        <div class="big-number">${days}</div>
+        <div class="label">jours avant le début</div>
+        <div class="start-date">Le plan commence le 1er avril 2026</div>
+      </div>
+    `;
+  }
+  // After plan ends
+  else if (t > PLAN_END) {
+    html += `
+      <div class="countdown-card glass">
+        <div class="big-number">:)</div>
+        <div class="label">Tu parles néerlandais.</div>
+      </div>
+    `;
+  }
+  // In plan
+  else if (day) {
+    const isDone = doneDays.has(t);
+    const planIndex = PLAN.findIndex(p => p.date === t) + 1;
+
+    html += `<div class="today-card glass">`;
+    html += `
+      <div class="today-header">
+        <div>
+          <div class="today-label">Aujourd'hui · Jour ${planIndex}</div>
+          <div class="today-title">${speaking ? 'Phase expression orale' : 'Écoute active'}</div>
+        </div>
+        ${isDone ? '<span class="done-badge">Fait</span>' : ''}
+      </div>
+    `;
+
+    html += `<div class="tasks">`;
+
+    if (speaking) {
+      // Months 11–12
+      if (day.listening && day.listening !== '—') {
+        html += `
+          <div class="task-row">
+            <div class="task-icon audio">${ICONS.audio}</div>
+            <div class="task-content">
+              <div class="task-label">Écoute · 40 min</div>
+              <div class="task-text">${day.listening}</div>
+            </div>
+          </div>
+        `;
+      }
+      if (day.rehearsal && day.rehearsal !== '—') {
+        html += `
+          <div class="task-row">
+            <div class="task-icon rehearsal">${ICONS.rehearsal}</div>
+            <div class="task-content">
+              <div class="task-label">Répétition de phrases · 20 min</div>
+              <div class="task-text">${day.rehearsal}</div>
+            </div>
+          </div>
+        `;
+      }
+    } else {
+      // Months 1–10
+      if (day.audio && day.audio !== '—') {
+        html += `
+          <div class="task-row">
+            <div class="task-icon audio">${ICONS.audio}</div>
+            <div class="task-content">
+              <div class="task-label">Audio</div>
+              <div class="task-text">${day.audio}</div>
+            </div>
+          </div>
+        `;
+      }
+      if (day.video && day.video !== '—') {
+        html += `
+          <div class="task-row">
+            <div class="task-icon video">${ICONS.video}</div>
+            <div class="task-content">
+              <div class="task-label">Vidéo / Podcast</div>
+              <div class="task-text">${day.video}</div>
+            </div>
+          </div>
+        `;
+      }
+      if (day.words && day.words !== '—') {
+        html += `
+          <div class="task-row">
+            <div class="task-icon words">${ICONS.words}</div>
+            <div class="task-content">
+              <div class="task-label">Mots à chercher</div>
+              <div class="task-text">${day.words} mots néerlandais</div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    if (day.notes) {
+      html += `
+        <div class="task-row">
+          <div class="task-icon notes">${ICONS.notes}</div>
+          <div class="task-content">
+            <div class="task-label">Note</div>
+            <div class="task-text">${day.notes}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    html += `</div>`; // tasks
+
+    html += `
+      <button class="done-btn ${isDone ? 'done-state' : 'undone'}" onclick="toggleToday()">
+        ${isDone ? 'Journée complétée' : 'Marquer comme fait'}
+      </button>
+    `;
+
+    html += `</div>`; // today-card
+  } else {
+    html += `<div class="no-plan">Pas de tâche planifiée pour aujourd'hui.</div>`;
+  }
+
+  // Next milestone
+  const ms = getNextMilestone();
+  if (ms) {
+    const days = daysUntil(ms.date);
+    html += `
+      <div class="milestone-card glass">
+        <div class="milestone-label">Prochain jalon</div>
+        <div class="milestone-text">${ms.text}</div>
+        <div class="milestone-date">${days > 0 ? `Dans ${days} jour${days > 1 ? 's' : ''}` : "C'est aujourd'hui !"} · ${formatDate(ms.date)}</div>
+      </div>
+    `;
+  }
+
+  // Month grid
+  if (t >= PLAN_START && t <= PLAN_END) {
+    const monthDays = getMonthDays(t);
+    if (monthDays.length > 0) {
+      const firstDay = monthDays[0].date;
+      const startDow = getDayOfWeek(firstDay); // 0=Sun
+      // Shift so week starts Monday
+      const offset = (startDow + 6) % 7;
+
+      html += `
+        <div class="month-section glass">
+          <div class="section-title">${getMonthName(t)}</div>
+          <div class="month-grid">
+      `;
+
+      // Day-of-week headers
+      ['L','M','M','J','V','S','D'].forEach(d => {
+        html += `<div class="day-cell" style="background:transparent;color:var(--muted);font-size:10px;font-weight:600">${d}</div>`;
+      });
+
+      // Empty cells before first day
+      for (let i = 0; i < offset; i++) {
+        html += `<div class="day-cell empty"></div>`;
+      }
+
+      monthDays.forEach(p => {
+        const dayNum = parseInt(p.date.slice(-2));
+        const isToday = p.date === t;
+        const isDone = doneDays.has(p.date);
+        const isFuture = p.date > t;
+        let cls = 'day-cell';
+        if (isToday) cls += ' today';
+        else if (isDone) cls += ' done';
+        else if (isFuture) cls += ' future';
+        html += `<div class="${cls}">${dayNum}</div>`;
+      });
+
+      html += `</div></div>`;
+    }
+  }
+
+  app.innerHTML = html;
+}
+
+function toggleToday() {
+  const t = today();
+  if (doneDays.has(t)) doneDays.delete(t);
+  else doneDays.add(t);
+  saveDone(doneDays);
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
